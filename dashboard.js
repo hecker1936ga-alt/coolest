@@ -394,7 +394,7 @@ function renderDashboard(config) {
                 <div class="field">
                   <label for="cfg-auth-type">Account Type</label>
                   <select id="cfg-auth-type">
-                    <option value="offline">Offline (Cracked)</option>
+                    <option value="offline">Offline Mode</option>
                     <option value="microsoft">Microsoft</option>
                   </select>
                 </div>
@@ -413,7 +413,7 @@ function renderDashboard(config) {
               <div class="form-grid">
                 <div class="field">
                   <label for="cfg-server-ip">Server Address (IP / Hostname)</label>
-                  <input id="cfg-server-ip" type="text" placeholder="example.aternos.me" required />
+                  <input id="cfg-server-ip" type="text" placeholder="play.example.com" required />
                 </div>
                 <div class="field">
                   <label for="cfg-server-port">Server Port</label>

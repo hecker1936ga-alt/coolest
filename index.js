@@ -196,10 +196,10 @@ function validateAndMergeConfig(current, incoming) {
 }
 
 // ============================================================
-// EXPRESS SERVER - Keep Render/Aternos alive
+// EXPRESS SERVER - Web Control Panel & Health API
 // ============================================================
 const app = express();
-const PORT = process.env.RENDER ? (Number(process.env.PORT) || 10000) : 3000;
+const PREFERRED_PORT = Number(process.env.PORT) || 3000;
 app.use(express.json({ limit: '100kb' }));
 
 // Bot state tracking
@@ -283,39 +283,35 @@ app.get('/tutorial', (req, res) => {
       </head>
       <body>
         <a href="/" class="btn-home">Back to Dashboard</a>
-        <h1>Setup Guide (Under 15 Minutes)</h1>
-        
+        <h1>Setup Guide</h1>
+
         <div class="card">
-          <h2>Step 1: Configure Aternos</h2>
+          <h2>Step 1: Server Configuration</h2>
           <ol>
-            <li>Go to <strong>Aternos</strong>.</li>
-            <li>Install <strong>Paper/Bukkit</strong> software.</li>
-            <li>Enable <strong>Cracked</strong> mode (Green Switch).</li>
-            <li>Install Plugins: <code>ViaVersion</code>, <code>ViaBackwards</code>, <code>ViaRewind</code>.</li>
+            <li>Open the <strong>General &amp; Server</strong> tab on the main dashboard.</li>
+            <li>Enter your Minecraft server IP/hostname, port, and recommended version (<code>1.20.4</code>).</li>
+            <li>Set your client username and account mode (Offline Mode or Microsoft).</li>
           </ol>
         </div>
 
         <div class="card">
-          <h2>Step 2: GitHub Setup</h2>
+          <h2>Step 2: Local or Cloud Deployment</h2>
           <ol>
-            <li>Download this code as ZIP and extract.</li>
-            <li>Edit <code>settings.json</code> with your IP/Port.</li>
-            <li>Upload all files to a new <strong>GitHub Repository</strong>.</li>
+            <li>Install dependencies with <code>npm install</code>.</li>
+            <li>Start the application with <code>npm start</code>.</li>
+            <li>The web dashboard binds automatically to <code>process.env.PORT</code> (default <code>3000</code>).</li>
           </ol>
         </div>
 
         <div class="card">
-          <h2>Step 3: Render (Free 24/7 Hosting)</h2>
+          <h2>Step 3: Health Monitoring</h2>
           <ol>
-            <li>Go to <a href="https://render.com" target="_blank">Render.com</a> and create a Web Service.</li>
-            <li>Connect your GitHub.</li>
-            <li>Build Command: <code>npm install</code></li>
-            <li>Start Command: <code>npm start</code></li>
-            <li><strong>Keep-Alive:</strong> Point an external monitor (like UptimeRobot) at <code>/ping</code> to prevent free-tier sleep.</li>
+            <li>Use <code>/health</code> for JSON status metrics and coordinates.</li>
+            <li>Use <code>/ping</code> as a lightweight HTTP health check endpoint.</li>
           </ol>
         </div>
-        
-        <p style="text-align: center; margin-top: 40px; color: #64748b;">AFK Bot Dashboard</p>
+
+        <p style="text-align: center; margin-top: 40px; color: #64748b;">Client Control Panel</p>
       </body>
     </html>
   `);
@@ -339,8 +335,18 @@ app.get('/health', (req, res) => {
 
 app.get('/ping', (req, res) => res.send('pong'));
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[Server] HTTP server started on port ${PORT}`);
+const httpServer = app.listen(PREFERRED_PORT, '0.0.0.0', () => {
+  console.log(`[Server] HTTP server started on port ${PREFERRED_PORT}`);
+});
+
+httpServer.on('error', (err) => {
+  if (err.code === 'EADDRINUSE' && PREFERRED_PORT !== 3000) {
+    app.listen(3000, '0.0.0.0', () => {
+      console.log('[Server] HTTP server started on port 3000');
+    });
+  } else {
+    throw err;
+  }
 });
 
 function formatUptime(seconds) {
@@ -1026,7 +1032,7 @@ function sendDiscordWebhook(content, color = 0x0099ff) {
         description: content,
         color: color,
         timestamp: new Date().toISOString(),
-        footer: { text: 'Slobos AFK Bot' }
+        footer: { text: config.name || 'MC Client Dashboard' }
       }]
     });
 
@@ -1054,7 +1060,7 @@ function sendDiscordWebhook(content, color = 0x0099ff) {
 }
 
 // ============================================================
-// CRASH RECOVERY - IMMORTAL MODE
+// PROCESS ERROR HANDLERS
 // ============================================================
 process.on('uncaughtException', (err) => {
   console.log(`[FATAL] Uncaught Exception: ${err.message}`);
@@ -1071,32 +1077,28 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason, promise) => {
   console.log(`[FATAL] Unhandled Rejection: ${reason}`);
   recordError('rejection', { message: String(reason) });
-  // Do not exit.
 });
 
-// Graceful shutdown from external signals (still allowed to exit if system demands it)
 process.on('SIGTERM', () => {
-  console.log('[System] SIGTERM received. Ignoring to stay alive? (Render might force kill)');
-  // If we mistakenly exit here, the web server dies. 
-  // User asked for "all the time on no matter what".
-  // Note: Render will SIGKILL if we don't exit, but this keeps us up as long as possible.
+  console.log('[System] SIGTERM received. Shutting down gracefully...');
+  stopBot();
   process.exit(0);
 });
 
 process.on('SIGINT', () => {
-  // Local Ctrl+C
   console.log('[System] Manual stop requested. Exiting...');
+  stopBot();
   process.exit(0);
 });
 
 // ============================================================
-// START THE BOT
+// START CLIENT
 // ============================================================
 console.log('='.repeat(50));
-console.log('  Minecraft AFK Bot v2.3 - Bug Fix Edition');
+console.log('  Minecraft Client Dashboard');
 console.log('='.repeat(50));
 console.log(`Server: ${config.server.ip}:${config.server.port}`);
-console.log(`Version: ${config.server.version}`);
+console.log(`Version: ${config.server.version || 'auto'}`);
 console.log(`Auto-Reconnect: ${config.utils['auto-reconnect'] ? 'Enabled' : 'Disabled'}`);
 console.log('='.repeat(50));
 

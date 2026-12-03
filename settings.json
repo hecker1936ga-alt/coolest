@@ -30,9 +30,9 @@
       "repeat": true,
       "repeat-delay": 500,
       "messages": [
-        "I'm a regular player",
-        "Subscribe to Slobos!",
-        "I like to play Minecraft!"
+        "Hello everyone!",
+        "Nice server!",
+        "Have a great day!"
       ]
     },
     "chat-log": true,
