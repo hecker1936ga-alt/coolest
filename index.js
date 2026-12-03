@@ -5,6 +5,7 @@ const { Movements, pathfinder, goals } = require('mineflayer-pathfinder');
 const { GoalBlock } = goals;
 const express = require('express');
 const http = require('http');
+const https = require('https');
 const { renderDashboard } = require('./dashboard');
 
 const SETTINGS_PATH = path.join(__dirname, 'settings.json');
@@ -198,7 +199,7 @@ function validateAndMergeConfig(current, incoming) {
 // EXPRESS SERVER - Keep Render/Aternos alive
 // ============================================================
 const app = express();
-const PORT = 3000;
+const PORT = process.env.RENDER ? (Number(process.env.PORT) || 10000) : 3000;
 app.use(express.json({ limit: '100kb' }));
 
 // Bot state tracking
@@ -310,7 +311,7 @@ app.get('/tutorial', (req, res) => {
             <li>Connect your GitHub.</li>
             <li>Build Command: <code>npm install</code></li>
             <li>Start Command: <code>npm start</code></li>
-            <li><strong>Magic:</strong> The bot automatically pings itself to stay awake!</li>
+            <li><strong>Keep-Alive:</strong> Point an external monitor (like UptimeRobot) at <code>/ping</code> to prevent free-tier sleep.</li>
           </ol>
         </div>
         
@@ -348,29 +349,6 @@ function formatUptime(seconds) {
   const s = seconds % 60;
   return `${h}h ${m}m ${s}s`;
 }
-
-// ============================================================
-// SELF-PING - Prevent Render from sleeping
-// ============================================================
-const SELF_PING_INTERVAL = 10 * 60 * 1000; // 10 minutes
-
-const https = require('https');
-
-function startSelfPing() {
-  setInterval(() => {
-    const url = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
-    const protocol = url.startsWith('https') ? https : http;
-
-    protocol.get(`${url}/ping`, (res) => {
-      // console.log(`[KeepAlive] Self-ping: ${res.statusCode}`); // Optional: reduce spam
-    }).on('error', (err) => {
-      console.log(`[KeepAlive] Self-ping failed: ${err.message}`);
-    });
-  }, SELF_PING_INTERVAL);
-  console.log('[KeepAlive] Self-ping system started (every 10 min)');
-}
-
-startSelfPing();
 
 // ============================================================
 // MEMORY MONITORING
